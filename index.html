@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>جرد العربيات · Car Check</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1e3a8a"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial;background:#f3f4f6;color:#111}
 header{background:#1e3a8a;color:#fff;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between}
@@ -39,21 +40,16 @@ body.fb:not(.isadm) .adm{display:none!important}body:not(.fb) .qr{display:none!i
 <section class="adm"><h3>1) الشيت · Sheet (xlsx / csv)</h3>
 <input type="file" id="f" accept=".xlsx,.xls,.csv"><div id="sinfo" class="small"></div></section>
 
-<section><h3>2) الكاميرا · Camera</h3>
-<div class="cam"><video id="v" playsinline muted></video><div class="guide"></div></div>
-<div class="small">ضع اللوحة داخل الإطار الأخضر · Put the plate inside the green box</div>
-<button id="bcam">تشغيل الكاميرا · Start</button><button id="bshot" class="ok">📷 التقط · Capture</button><button id="bqr" class="qr">🔳 امسح QR</button>
-<div id="ocr" class="small"></div></section>
-
-<section><h3>3) كتابة / تصحيح · Type / Fix</h3>
-<div><button id="bvin">📷 التقط الشاسيه · VIN</button><button id="battach" class="g">📎 إرفاق صورة · Attach</button><input type="file" id="fimg" accept="image/*" style="display:none"></div>
+<section><h3>2) كتابة / تصحيح · Type / Fix</h3>
+<div><button id="battach" class="g">📎 إرفاق صورة · Attach</button><input type="file" id="fimg" accept="image/*" style="display:none"></div>
+<div id="ocr" class="small"></div>
 <input type="text" id="q" placeholder="لوحة ف ك ع 9187 · أو شاسيه (17 / آخر 6)" autocomplete="off">
 <div class="kb" id="kb"></div><div id="cands"></div></section>
 
 <section id="repS" style="display:none"><h3>تقرير السيارة · Car Report</h3><div id="rep"></div>
 <div id="manbox"></div><div id="repbox"></div><button id="pr1">🖨️ PDF</button><button id="wa1" class="ok">📲 واتساب</button><button id="bqc" class="g qr adm">🏷️ كود</button><span id="acts"></span></section>
 
-<section><h3>4) الجرد · Inventory (<span id="cnt">0</span>)</h3><div id="flt"></div><div id="list"></div>
+<section><h3>3) الجرد · Inventory (<span id="cnt">0</span>)</h3><div id="flt"></div><div id="list"></div>
 <button id="bx" class="ok">⬇️ Excel</button><button id="bp">🖨️ PDF</button><button id="wa2" class="ok">📲 واتساب</button><button id="bqp" class="g qr adm">🏷️ طباعة أكواد الجرد</button><button id="bc" class="r">مسح الكل · Clear</button></section>
 </main>
 <div id="lock"><div class="lk"><h3>🔒 دخول الفريق</h3><input type="text" id="nm" placeholder="اسمك"><input type="password" id="pw" placeholder="كلمة السر"><div id="lerr"></div><button id="lg1">دخول</button><button id="lg2" class="g">دخول المدير</button></div></div><div id="msg" style="display:none;position:fixed;top:54px;left:5%;right:5%;padding:10px;border-radius:8px;z-index:25;text-align:center;font-weight:700"></div>
@@ -61,7 +57,6 @@ body.fb:not(.isadm) .adm{display:none!important}body:not(.fb) .qr{display:none!i
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" crossorigin="anonymous"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -138,17 +133,6 @@ const DBV=3;
 const info=()=>$('sinfo').textContent=`✔ ${Object.keys(db).length} سيارة / cars · v${DBV}`;
 // OCR
 let wk;async function worker(){if(!wk){wk=await Tesseract.createWorker(['ara','eng']);await wk.setParameters({tessedit_pageseg_mode:'6'})}return wk}
-let stream;
-$('bcam').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false});
-$('v').srcObject=stream;await $('v').play()}catch(e){alert('تعذر تشغيل الكاميرا · Camera error: '+e.message)}};
-$('bshot').onclick=async()=>{const v=$('v');if(!v.videoWidth)return toast('شغل الكاميرا أولا');
-const sw=v.videoWidth*.8,sh=v.videoHeight*.3,c=document.createElement('canvas');c.width=900;c.height=Math.round(900*sh/sw);
-const x=c.getContext('2d');x.drawImage(v,v.videoWidth*.1,v.videoHeight*.35,sw,sh,0,0,c.width,c.height);
-const im=x.getImageData(0,0,c.width,c.height),d=im.data;
-for(let i=0;i<d.length;i+=4){let g=.3*d[i]+.59*d[i+1]+.11*d[i+2];g=Math.max(0,Math.min(255,(g-128)*1.6+128));d[i]=d[i+1]=d[i+2]=g}
-x.putImageData(im,0,0);$('ocr').textContent='⏳ جاري القراءة... Reading...';
-try{const w=await worker();const r=await w.recognize(c);const k=norm(r.data.text);
-$('ocr').textContent='قرأت · Read: '+(k?show(k):'—');$('q').value=k?show(k):'';suggest()}catch(e){$('ocr').textContent='OCR error: '+e.message}};
 // manual
 const kb=$('kb');'ا ب ج د ر س ص ط ع ف ق ك ل م ن ه و ي 1 2 3 4 5 6 7 8 9 0 ⌫'.split(' ').forEach(ch=>{const b=document.createElement('button');b.textContent=ch;
 b.onclick=()=>{const q=$('q');q.value=ch==='⌫'?q.value.slice(0,-1):q.value+ch;suggest()};kb.appendChild(b)});
@@ -175,8 +159,6 @@ const r=await w.recognize(c);await w.setParameters({tessedit_char_whitelist:'',t
 const toks=String(r.data.text||'').toUpperCase().split(/\s+/).map(t=>t.replace(/[^A-Z0-9]/g,'').replace(/[OQ]/g,'0').replace(/I/g,'1')).filter(Boolean),all=toks.join('');
 const v=toks.find(t=>t.length===17)||(all.length>=17?all.slice(0,17):all);
 $('ocr').textContent='قرأت · Read: '+(v||'—');$('q').value=v;suggest()}catch(e){$('ocr').textContent='OCR error: '+e.message}}
-$('bvin').onclick=()=>{const v=$('v');if(!v.videoWidth)return toast('شغل الكاميرا أولا');const sw=v.videoWidth*.9,sh=v.videoHeight*.3,c=document.createElement('canvas');
-c.width=1400;c.height=Math.round(1400*sh/sw);c.getContext('2d').drawImage(v,v.videoWidth*.05,v.videoHeight*.35,sw,sh,0,0,c.width,c.height);prepC(c);readVin(c,'6')};
 $('battach').onclick=()=>$('fimg').click();
 $('fimg').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const bm=await createImageBitmap(f),sc=Math.min(1,1600/bm.width),c=document.createElement('canvas');
 c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);prepC(c);await readVin(c,'11')}catch(x){alert('تعذر قراءة الصورة · '+x.message)}e.target.value=''};
@@ -333,13 +315,6 @@ const base=location.origin+location.pathname;
 doPrint('<div class="lg">'+r.map(({id,key})=>{const q=qrcode(0,'M');q.addData(base+'#'+id);q.make();return `<div class="lb">${q.createSvgTag(4,0)}<div>${esc(show(key))}</div></div>`}).join('')+'</div>',false)}
 $('bqp').onclick=()=>printCodes(V());
 $('bqc').onclick=()=>{const it=cap.find(c=>c.key===cur);if(it)printCodes([it])};
-function onQR(d){const m=String(d).match(/#([A-Za-z0-9]{12})$/);if(!m)return toast('QR غير معروف');
-if(m[1]===lastC&&Date.now()-lastT<4000)return;lastC=m[1];lastT=Date.now();if(navigator.vibrate)navigator.vibrate(60);handleCode(m[1])}
-$('bqr').onclick=async()=>{const b=$('bqr');if(scanT){clearInterval(scanT);scanT=null;b.textContent='🔳 امسح QR';return}
-const v=$('v');if(!v.videoWidth){await $('bcam').onclick();await new Promise(r=>setTimeout(r,600))}
-b.textContent='⏹ إيقاف المسح';
-scanT=setInterval(()=>{if(!v.videoWidth)return;const w=Math.min(640,v.videoWidth),c=scanCv||(scanCv=document.createElement('canvas'));c.width=w;c.height=Math.round(w*v.videoHeight/v.videoWidth);
-const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(r&&r.data)onQR(r.data)},350)};
 $('lg1').onclick=()=>login(false);$('lg2').onclick=()=>login(true);$('pw').onkeydown=e=>{if(e.key==='Enter')login(false)};
 $('lo').onclick=()=>{if(fs)firebase.auth().signOut()};
 if(FBON){document.body.classList.add('fb');$('lock').style.display='flex'}
